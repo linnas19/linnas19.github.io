@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>Firebase Auth & RTDB</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css">
+</head>
+<body class="container" style="max-width:500px; padding:20px;">
+  <h3>Регистрация (Firebase Auth)</h3>
+  <form id="regFormSign">
+    <input type="email" id="signEmail" placeholder="Email" required>
+    <input type="password" id="signPassword" placeholder="Пароль (мин. 6)" required minlength="6">
+    <button type="submit" id="signSubmitBtn">Создать аккаунт</button>
+    <button type="button" id="githubBtn" style="background: #24292e; border: none;">Войти через GitHub</button>
+    <div id="signStatusMsg" style="display:none; padding:10px; margin-top:10px; border-radius:4px;"></div>
+  </form>
+  
+  <h5>Текущая сессия (Auth):</h5>
+  <ul id="signUserList"></ul>
+  <hr>
+  <h3>Добавить в Realtime DB</h3>
+  <form id="regForm">
+    <input type="text" id="usernameInsert" placeholder="Логин" required>
+    <input type="password" id="passwordInsert" placeholder="Пароль" required>
+    <button type="submit" id="submitBtn">Зарегистрировать</button>
+    <div id="statusMsgInsert" style="display:none; padding:10px; margin-top:10px; border-radius:4px;"></div>
+  </form>
+  <h5>Пользователи (RTDB):</h5>
+  <ul id="userList"></ul>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
+    import { getAuth, createUserWithEmailAndPassword, onAuthStateChanged, signInWithPopup, GithubAuthProvider } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+    import { getDatabase, ref, set, push, onValue } from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js';
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCTHPCZVab-PHAPYkKss67kXgc5ddFG28s",
+      authDomain: "pupikli.firebaseapp.com",
+      databaseURL: "https://pupikli-default-rtdb.firebaseio.com",
+      projectId: "pupikli",
+      storageBucket: "pupikli.firebasestorage.app",
+      messagingSenderId: "185648033452",
+      appId: "1:185648033452:web:cbc0e66caae0cae3fe7909"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db = getDatabase(app);
+
+    const regForm = document.getElementById('regForm');
+    const userList = document.getElementById('userList');
+    const statusMsgInsert = document.getElementById('statusMsgInsert');
+    const submitBtn = document.getElementById('submitBtn');
+    const regFormSign = document.getElementById('regFormSign');
+    const signUserList = document.getElementById('signUserList');
+    const signStatusMsg = document.getElementById('signStatusMsg');
+    const signSubmitBtn = document.getElementById('signSubmitBtn');
+    const githubBtn = document.getElementById('githubBtn');
+    const githubProvider = new GithubAuthProvider();
+
+    function showStatus(text, error, el) {
+      el.textContent = text;
+      el.style.display = 'block';
+      el.style.background = error ? '#fef2f2' : '#ecfdf5';
+      el.style.color = error ? '#dc2626' : '#059669';
+    }
+
+    githubBtn.addEventListener('click', async () => {
+      try {
+        await signInWithPopup(auth, githubProvider);
+        showStatus('Вход через GitHub выполнен!', false, signStatusMsg);
+      } catch (err) {
+        showStatus('Ошибка GitHub: ' + err.message, true, signStatusMsg);
+      }
+    });
+
+    onValue(ref(db, 'users'), (snapshot) => {
+      userList.innerHTML = '';
+      const data = snapshot.val();
+      if (!data) {
+        userList.innerHTML = '<li>База пуста</li>';
+        return;
+      }
+      Object.values(data).reverse().forEach((user) => {
+        const li = document.createElement('li');
+        li.textContent = '👤 ' + (user.username || '(без имени)');
+        userList.appendChild(li);
+      });
+    });
+
+    regForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('usernameInsert').value.trim();
+      const password = document.getElementById('passwordInsert').value;
+      submitBtn.disabled = true;
+      try {
+        const newUserRef = push(ref(db, 'users'));
+        await set(newUserRef, { username, password });
+        showStatus('Записано в RTDB!', false, statusMsgInsert);
+        regForm.reset();
+      } catch (err) {
+        showStatus(err.message, true, statusMsgInsert);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+
+    regFormSign.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('signEmail').value.trim();
+      const password = document.getElementById('signPassword').value;
+      signSubmitBtn.disabled = true;
+      try {
+        await createUserWithEmailAndPassword(auth, email, password);
+        showStatus('Регистрация успешна!', false, signStatusMsg);
+        regFormSign.reset();
+      } catch (err) {
+        showStatus(err.message, true, signStatusMsg);
+      } finally {
+        signSubmitBtn.disabled = false;
+      }
+    });
+
+    onAuthStateChanged(auth, (user) => {
+      signUserList.innerHTML = '';
+      if (!user) {
+        signUserList.innerHTML = '<li>Нет активной сессии</li>';
+        return;
+      }
+      const li = document.createElement('li');
+      li.textContent = '📧 ' + (user.displayName || user.email);
+      signUserList.appendChild(li);
+    });
+  </script>
+</body>
+</html>
