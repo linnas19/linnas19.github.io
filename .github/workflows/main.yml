@@ -36,7 +36,7 @@ jobs:
         run: flutter build apk --release
 
       - name: Build Web
-        run: flutter build web --release
+        run: flutter build web --release --base-href /build/web/
 
       - name: Copy APK to root for push
         run: cp build/app/outputs/flutter-apk/app-release.apk ./app-release.apk
