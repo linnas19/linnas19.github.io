@@ -1,4 +1,4 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
 
 void main() {
   runApp(const CounterApp());
@@ -50,7 +50,7 @@ class _CounterPageState extends State<CounterPage> {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             ElevatedButton(
-              child: Text('ok'),
+              child: const Text('ok'),
               onPressed: () {
                 Navigator.push(
                   context,
@@ -61,7 +61,6 @@ class _CounterPageState extends State<CounterPage> {
                 );
               },
             ),
-
             const Text('You have pushed the button this many times:'),
             Text(
               '$_counter',
@@ -90,6 +89,18 @@ class CounterPage2 extends StatefulWidget {
 
 class _CounterPageState2 extends State<CounterPage2> {
   int _counter = 0;
+  late Future<String> _dataFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _dataFuture = _loadData();
+  }
+
+  Future<String> _loadData() async {
+    await Future.delayed(const Duration(seconds: 2));
+    return 'Данные успешно загружены!';
+  }
 
   void _incrementCounter() {
     setState(() {
@@ -108,6 +119,34 @@ class _CounterPageState2 extends State<CounterPage2> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
+            FutureBuilder<String>(
+              future: _dataFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const CircularProgressIndicator();
+                }
+
+                if (snapshot.hasError) {
+                  return Text(
+                    'Ошибка: ${snapshot.error}',
+                    style: const TextStyle(color: Colors.red),
+                  );
+                }
+
+                if (snapshot.hasData) {
+                  return Text(
+                    snapshot.data!,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  );
+                }
+
+                return const Text('Нет данных');
+              },
+            ),
+            const SizedBox(height: 20),
             const Text('second page'),
             Text(
               '$_counter',
