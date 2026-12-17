@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Firebase Push (FCM)</title>
+<style>
+:root {
+--bg: #070a10;
+--surface: #0f1420;
+--surface-2: #0a0d14;
+--border: #1f293d;
+--border-strong: #2b3a55;
+--text: #f1f5f9;
+--muted: #94a3b8;
+--blue: #2563eb;
+--blue-hover: #3b82f6;
+--black-btn: #05070b;
+--black-btn-hover: #141926;
+--radius-sm: 10px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+min-height: 100vh;
+padding: 28px 16px;
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+background: radial-gradient(circle at top, #101b33 0%, var(--bg) 60%);
+color: var(--text);
+}
+
+.container {
+max-width: 640px;
+margin: 0 auto;
+}
+
+.push-card {
+background: var(--surface);
+border: 1px solid var(--border-strong);
+border-radius: 20px;
+padding: 24px;
+box-shadow: 0 28px 70px rgba(0, 0, 0, 0.6);
+}
+
+.drawer-top {
+display: flex;
+justify-content: space-between;
+align-items: flex-start;
+gap: 12px;
+flex-wrap: wrap;
+margin-bottom: 16px;
+}
+
+.drawer-badge {
+display: inline-block;
+padding: 4px 10px;
+margin-bottom: 8px;
+font-size: 11px;
+font-weight: 700;
+letter-spacing: 0.4px;
+text-transform: uppercase;
+color: #93c5fd;
+background: rgba(37, 99, 235, 0.18);
+border: 1px solid rgba(59, 130, 246, 0.4);
+border-radius: 999px;
+}
+
+.drawer-title {
+font-size: 22px;
+font-weight: 700;
+margin-bottom: 4px;
+}
+
+.drawer-sub {
+font-size: 13px;
+color: var(--muted);
+line-height: 1.45;
+}
+
+.notice {
+display: none;
+margin-top: 12px;
+padding: 11px 14px;
+border-radius: var(--radius-sm);
+font-size: 13px;
+line-height: 1.4;
+background: rgba(37, 99, 235, 0.14);
+border: 1px solid rgba(59, 130, 246, 0.45);
+color: #dbeafe;
+}
+.notice.show { display: block; }
+.notice.success {
+background: rgba(16, 185, 129, 0.14);
+border-color: rgba(16, 185, 129, 0.5);
+color: #d1fae5;
+}
+.notice.error {
+background: rgba(239, 68, 68, 0.15);
+border-color: rgba(239, 68, 68, 0.5);
+color: #fee2e2;
+}
+
+.push-field { margin-top: 14px; }
+
+.push-label {
+display: block;
+margin-bottom: 6px;
+font-size: 12.5px;
+color: var(--muted);
+}
+
+input[type="text"], textarea {
+width: 100%;
+padding: 10px 12px;
+font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+font-size: 12px;
+border: 1px solid var(--border);
+border-radius: var(--radius-sm);
+background: var(--surface-2);
+color: var(--text);
+outline: none;
+transition: border-color 0.2s;
+}
+
+input[type="text"]:focus, textarea:focus {
+border-color: var(--blue-hover);
+}
+
+textarea {
+min-height: 92px;
+resize: vertical;
+}
+
+.push-actions {
+display: flex;
+flex-wrap: wrap;
+gap: 8px;
+margin-top: 14px;
+}
+
+.btn {
+display: inline-flex;
+align-items: center;
+justify-content: center;
+gap: 6px;
+padding: 10px 16px;
+font-size: 13.5px;
+font-weight: 600;
+text-decoration: none;
+border-radius: var(--radius-sm);
+cursor: pointer;
+transition: background 0.18s, border-color 0.18s, transform 0.1s;
+}
+
+.btn:active:not(:disabled) { transform: scale(0.98); }
+
+/* Главная кнопка — синяя */
+.btn-primary {
+background: var(--blue);
+color: #ffffff;
+border: 1px solid var(--blue-hover);
+}
+.btn-primary:hover:not(:disabled) {
+background: var(--blue-hover);
+}
+
+/* Остальные кнопки — чёрные */
+.btn-black {
+background: var(--black-btn);
+color: #ffffff;
+border: 1px solid var(--border-strong);
+}
+.btn-black:hover:not(:disabled) {
+background: var(--black-btn-hover);
+border-color: var(--blue);
+}
+
+.btn:disabled {
+opacity: 0.45;
+cursor: not-allowed;
+}
+
+.hub-section-label {
+margin-top: 20px;
+font-size: 11.5px;
+font-weight: 700;
+letter-spacing: 0.6px;
+text-transform: uppercase;
+color: var(--muted);
+}
+
+.push-log {
+margin-top: 10px;
+display: flex;
+flex-direction: column;
+gap: 8px;
+}
+
+.push-msg {
+background: var(--surface-2);
+border: 1px solid rgba(59, 130, 246, 0.45);
+border-radius: var(--radius-sm);
+padding: 12px 14px;
+}
+
+.push-msg-title {
+font-weight: 700;
+color: #60a5fa;
+font-size: 14px;
+}
+
+.push-msg-body {
+margin-top: 4px;
+font-size: 13px;
+color: var(--text);
+}
+
+.push-msg-time {
+margin-top: 4px;
+font-size: 11px;
+color: var(--muted);
+}
+</style>
+</head>
+<body>
+<div class="container">
+<div class="push-card">
+<div class="drawer-top">
+<div>
+<div class="drawer-badge">Firebase Cloud Messaging</div>
+<h1 class="drawer-title">Push-уведомления (FCM)</h1>
+<p class="drawer-sub">Получи токен устройства и отправь тестовый пуш из консоли Firebase.</p>
+</div>
+<a href="./" class="btn btn-black">← На главную</a>
+</div>
+
+<div id="statusNotice" class="notice"></div>
+
+<div class="push-field">
+<label class="push-label" for="vapidInput">
+VAPID-ключ (Firebase Console → Project settings → Cloud Messaging → Web Push certificates → Key pair):
+</label>
+<input id="vapidInput" type="text" placeholder="Вставь сюда длинный Key pair (начинается обычно с B...)">
+</div>
+
+<div class="push-actions">
+<button type="button" id="enablePushBtn" class="btn btn-primary">🔔 Включить Push и получить токен</button>
+<button type="button" id="copyTokenBtn" class="btn btn-black" disabled>Скопировать токен</button>
+<button type="button" id="localTestBtn" class="btn btn-black">Тест браузера</button>
+</div>
+
+<div class="push-field">
+<label class="push-label" for="tokenOutput">FCM-токен (вставь его в Firebase → Send test message):</label>
+<textarea id="tokenOutput" readonly placeholder="Нажми «Включить Push и получить токен»..."></textarea>
+</div>
+
+<div class="hub-section-label">Входящие уведомления</div>
+<div id="pushLog" class="push-log">
+<div class="drawer-sub">Пока пушей нет. Отправь тестовое сообщение из Firebase Console.</div>
+</div>
+</div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-messaging.js";
+
+
+const firebaseConfig = {
+apiKey: "AIzaSyCTHPCZVab-PHAPYkKss67kXgc5ddFG28s",
+  authDomain: "pupikli.firebaseapp.com",
+  databaseURL: "https://pupikli-default-rtdb.firebaseio.com",
+  projectId: "pupikli",
+  storageBucket: "pupikli.firebasestorage.app",
+  messagingSenderId: "185648033452",
+  appId: "1:185648033452:web:cbc0e66caae0cae3fe7909",
+  measurementId: "G-EQT7VH5FGF"
+};
+
+const app = initializeApp(firebaseConfig);
+
+const statusNotice = document.getElementById("statusNotice");
+const vapidInput = document.getElementById("vapidInput");
+const tokenOutput = document.getElementById("tokenOutput");
+const enablePushBtn = document.getElementById("enablePushBtn");
+const copyTokenBtn = document.getElementById("copyTokenBtn");
+const localTestBtn = document.getElementById("localTestBtn");
+const pushLog = document.getElementById("pushLog");
+
+let swReg = null;
+let messaging = null;
+let listenerAttached = false;
+
+const savedVapid = localStorage.getItem("fcm_vapid_key") || "";
+if (savedVapid) vapidInput.value = savedVapid;
+
+function showNotice(text, type = "") {
+statusNotice.textContent = text;
+statusNotice.className = `notice show ${type}`.trim();
+}
+
+function appendLog(title, body) {
+if (pushLog.querySelector(".drawer-sub")) pushLog.innerHTML = "";
+const time = new Date().toLocaleTimeString("ru-RU");
+const card = document.createElement("div");
+card.className = "push-msg";
+
+const titleEl = document.createElement("div");
+titleEl.className = "push-msg-title";
+titleEl.textContent = title;
+
+const bodyEl = document.createElement("div");
+bodyEl.className = "push-msg-body";
+bodyEl.textContent = body;
+
+const timeEl = document.createElement("div");
+timeEl.className = "push-msg-time";
+timeEl.textContent = `Получено в ${time}`;
+
+card.append(titleEl, bodyEl, timeEl);
+pushLog.prepend(card);
+}
+
+async function waitForActiveWorker(reg) {
+if (reg.active) return reg;
+const worker = reg.installing || reg.waiting;
+if (!worker) return reg;
+await new Promise((resolve) => {
+worker.addEventListener("statechange", () => {
+if (worker.state === "activated") resolve();
+});
+});
+return reg;
+}
+
+enablePushBtn.addEventListener("click", async () => {
+try {
+const supported = await isSupported();
+if (!supported) {
+showNotice("Этот браузер или режим Инкогнито не поддерживает Firebase Push. Открой сайт в обычной вкладке Chrome/Edge.", "error");
+return;
+}
+
+const vapidKey = vapidInput.value.trim();
+if (!vapidKey) {
+showNotice("Сначала вставь VAPID-ключ из Firebase Console (Cloud Messaging → Web Push certificates).", "error");
+return;
+}
+localStorage.setItem("fcm_vapid_key", vapidKey);
+
+showNotice("Запрашиваем разрешение на уведомления...");
+const permission = await Notification.requestPermission();
+if (permission !== "granted") {
+showNotice("Разрешение не выдано. Нажми на замочек слева от адреса сайта и разреши «Уведомления».", "error");
+return;
+}
+
+showNotice("Регистрируем Service Worker и получаем FCM-токен...");
+swReg = await navigator.serviceWorker.register("./firebase-messaging-sw.js", { scope: "./" });
+await waitForActiveWorker(swReg);
+
+messaging = getMessaging(app);
+
+if (!listenerAttached) {
+onMessage(messaging, (payload) => {
+const title = payload.notification?.title || payload.data?.title || "Новое уведомление";
+const body = payload.notification?.body || payload.data?.body || "Пришёл Push от Firebase!";
+appendLog(title, body);
+showNotice(`Получен Push: ${title}`, "success");
+if (swReg && Notification.permission === "granted") {
+swReg.showNotification(title, { body });
+} else if (Notification.permission === "granted") {
+new Notification(title, { body });
+}
+});
+listenerAttached = true;
+}
+
+const token = await getToken(messaging, {
+vapidKey,
+serviceWorkerRegistration: swReg
+});
+
+if (!token) {
+showNotice("Не удалось получить токен. Проверь правильность VAPID-ключа.", "error");
+return;
+}
+
+tokenOutput.value = token;
+copyTokenBtn.disabled = false;
+showNotice("Готово! Скопируй токен и отправь тестовый пуш в Firebase Console.", "success");
+} catch (err) {
+showNotice(`Ошибка FCM: ${err.message}`, "error");
+}
+});
+
+copyTokenBtn.addEventListener("click", async () => {
+if (!tokenOutput.value) return;
+await navigator.clipboard.writeText(tokenOutput.value);
+showNotice("Токен скопирован в буфер обмена!", "success");
+});
+
+localTestBtn.addEventListener("click", async () => {
+const perm = await Notification.requestPermission();
+if (perm !== "granted") {
+showNotice("Уведомления запрещены в браузере.", "error");
+return;
+}
+new Notification("Проверка браузера", { body: "Системные уведомления на этом ПК работают!" });
+appendLog("Локальный тест", "Уведомления в браузере разрешены.");
+});
+</script>
+</body>
+</html>
